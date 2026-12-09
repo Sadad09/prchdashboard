@@ -26,6 +26,7 @@
     pipeline: 'data/prch/pipeline',
     collaterals: 'data/prch/collaterals',
     mom: 'data/prch/mom',
+    pitches: 'data/prch/pitches',
     meetings: 'data/prch/meetings',
     activity: 'data/prch/activity'
   };
@@ -64,12 +65,13 @@
 
   // ---------- change stamps + activity log ----------
   const KIND = {'data/prch/tasks': 'task', 'data/prch/team': 'team member', 'data/prch/pipeline': 'prospect',
-    'data/prch/collaterals': 'document', 'data/prch/mom': 'MoM', 'data/prch/meetings': 'meeting',
+    'data/prch/collaterals': 'document', 'data/prch/mom': 'MoM', 'data/prch/pitches': 'pitch contact', 'data/prch/meetings': 'meeting',
     'data/prch/c_events': 'event', 'data/prch/c_sponsors': 'sponsor/partner', 'data/prch/c_coverage': 'coverage',
     'data/prch/c_tasks': 'task', 'data/prch/c_team': 'team member', 'data/prch/c_meetings': 'meeting'};
-  const titleOf = (r) => (r && (r.title || r.name || r.client)) || '(untitled)';
+  const titleOf = (r) => (r && (r.title || r.name || r.client || r.company)) || '(untitled)';
   const LABELS = {status: 'status', stage: 'stage', priority: 'priority', owner: 'PIC', pic: 'PIC', deadline: 'deadline',
-    value: 'value', engagement: 'engagement', notes: 'notes', contract: 'PRCH role'};
+    value: 'value', engagement: 'engagement', notes: 'notes', contract: 'PRCH role', followUp: 'next follow-up'};
+  const QUIET = new Set(['sentAt', 'repliedAt', 'followUps', 'pipelineId']); // bookkeeping fields, not shown in Recent changes
   const stamp = () => ({updatedBy: label(me), updatedByEmail: me ? me.email : '', updatedAt: new Date().toISOString()});
   const logActivity = (col, action, row, detail) => {
     if (!KIND[col]) return Promise.resolve();
@@ -101,8 +103,9 @@
         async update(patch) {
           const [, id] = splitPath(path); const before = (cache[col] && cache[col][id]) || {};
           await fb.updateDoc(ref(), clean({...patch, ...stamp()}));
-          const detail = Object.keys(patch).filter((k) => before[k] !== patch[k]).map((k) => {
+          const detail = Object.keys(patch).filter((k) => before[k] !== patch[k] && !QUIET.has(k)).map((k) => {
             const lab = LABELS[k] || k; const v = patch[k];
+            if (v === '') return `${lab} cleared`;
             return (typeof v === 'string' && v.length < 40) ? `${lab} → ${v}` : lab;
           }).join(', ');
           logActivity(col, 'updated', {...before, ...patch}, detail);

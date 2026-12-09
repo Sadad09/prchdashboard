@@ -1,6 +1,6 @@
 (() => {
 const pt = window.pt = {};
-pt.col = {meetings: 'data/prch/meetings', mom: 'data/prch/mom', team: 'data/prch/team', tasks: 'data/prch/tasks', pipeline: 'data/prch/pipeline', collaterals: 'data/prch/collaterals'};
+pt.col = {meetings: 'data/prch/meetings', mom: 'data/prch/mom', team: 'data/prch/team', tasks: 'data/prch/tasks', pipeline: 'data/prch/pipeline', pitches: 'data/prch/pitches', collaterals: 'data/prch/collaterals'};
 pt.iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 pt.today = () => pt.iso(new Date());
 pt.taskFilter = 'open';

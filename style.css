@@ -260,3 +260,12 @@
 @media (max-width:480px){.pt-ws-pick{grid-template-columns:1fr}}
 .pt-nowrap{white-space:nowrap}
 .pt-app .pt-board{grid-auto-columns:minmax(200px,1fr)}
+
+/* Cold pitch */
+.pt-date{font:inherit;font-size:var(--cds-font-size-caption);color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:3px 6px;min-width:0}
+.pt-date.is-bad{border-color:var(--color-bad);color:var(--color-bad)}
+.pt-notes{max-width:260px;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.pt-row-acts{display:flex;gap:8px;align-items:center;justify-content:flex-end;white-space:nowrap}
+.pt-row-acts .pt-tag{--pt-tone:var(--color-ok)}
+#tabel-pitch a.pt-meta{color:var(--pt-c1);text-decoration:none}
+#tabel-pitch a.pt-meta:hover{text-decoration:underline}

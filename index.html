@@ -7,8 +7,8 @@
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@400&display=swap">
-<link rel="stylesheet" href="base.css?v=11">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="base.css?v=12">
+<link rel="stylesheet" href="style.css?v=12">
 <script src="vendor/d3.min.js"></script>
 </head>
 <body>
@@ -23,6 +23,7 @@
 <button type='button' class='pt-tab' role='tab' data-tab='task' aria-selected='false'><svg class='pt-ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M9 11l2.5 2.5L16 9M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'/></svg><span class='pt-tab-lab'>Tasks</span><span class='pt-count' data-draw='kpi' data-field='openTasks'>—</span></button>
 <button type='button' class='pt-tab' role='tab' data-tab='mom' aria-selected='false'><svg class='pt-ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M7 4h8l4 4v12H7zM15 4v4h4M10 12h6M10 16h6'/></svg><span class='pt-tab-lab'>Minutes</span><span class='pt-count' data-draw='kpi' data-field='momCount'>—</span></button>
 <button type='button' class='pt-tab' role='tab' data-tab='pipeline' aria-selected='false'><svg class='pt-ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 8h16v11H4zM9 8V5h6v3M4 13h16'/></svg><span class='pt-tab-lab'>Pipeline</span><span class='pt-count' data-draw='kpi' data-field='activeDeals'>—</span></button>
+<button type='button' class='pt-tab' role='tab' data-tab='pitch' aria-selected='false'><svg class='pt-ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 6h16v12H4zM4 7l8 6 8-6'/></svg><span class='pt-tab-lab'>Cold pitch</span><span class='pt-count' data-draw='pitchNum' data-field='active'>—</span></button>
 <button type='button' class='pt-tab' role='tab' data-tab='collaterals' aria-selected='false'><svg class='pt-ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></svg><span class='pt-tab-lab'>Collaterals</span><span class='pt-count' data-draw='kpi' data-field='collatOpen'>—</span></button>
 <button type='button' class='pt-tab' role='tab' data-tab='tim' aria-selected='false'><svg class='pt-ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 5.2a3 3 0 0 1 0 5.6'/></svg><span class='pt-tab-lab'>Team</span><span class='pt-count' data-draw='kpi' data-field='teamCount'>—</span></button>
 </nav>
@@ -142,6 +143,38 @@
 </div>
 </section>
 
+<section class='pt-sec' id='pitch' hidden>
+<div class='pt-sec-head'><div><h2>Cold pitch</h2><p class='pt-sub'>Every prospect we email, where the conversation stands, and who needs a follow-up. Setting a status to <b>Sent</b> or <b>Followed up</b> schedules the next follow-up 4 or 5 days later. When a prospect replies or agrees to meet, move them to the pipeline in one click.</p></div></div>
+<div class='pt-kpis'>
+<div class='pt-card pt-kpi' id='pitch-contacts' style='--pt-accent:var(--pt-c1)'><div class='pt-kpi-top'><span class='pt-ico' aria-hidden='true'>👥</span><span class='pt-kpi-label'>Contacts</span></div><div class='pt-kpi-val' data-draw='pitchNum' data-field='contacts'>—</div><div class='pt-kpi-sub'><span data-draw='pitchNum' data-field='active'>—</span> still in progress</div></div>
+<div class='pt-card pt-kpi' id='pitch-sent' style='--pt-accent:var(--pt-c2)'><div class='pt-kpi-top'><span class='pt-ico' aria-hidden='true'>✉️</span><span class='pt-kpi-label'>Emails sent</span></div><div class='pt-kpi-val' data-draw='pitchNum' data-field='sent'>—</div><div class='pt-kpi-sub'>Bounced emails not counted</div></div>
+<div class='pt-card pt-kpi' id='pitch-reply' style='--pt-accent:var(--color-warn)'><div class='pt-kpi-top'><span class='pt-ico' aria-hidden='true'>💬</span><span class='pt-kpi-label'>Reply rate</span></div><div class='pt-kpi-val' data-draw='pitchNum' data-fmt='pct' data-field='replyRate'>—</div><div class='pt-kpi-sub'><span data-draw='pitchNum' data-field='replied'>—</span> replies, including “not interested”</div></div>
+<div class='pt-card pt-kpi' id='pitch-meet' style='--pt-accent:var(--color-ok)'><div class='pt-kpi-top'><span class='pt-ico' aria-hidden='true'>🤝</span><span class='pt-kpi-label'>Meetings arranged</span></div><div class='pt-kpi-val' data-draw='pitchNum' data-field='meetings'>—</div><div class='pt-kpi-sub'>Including those moved to the pipeline</div></div>
+<div class='pt-card pt-kpi' id='pitch-due' style='--pt-accent:var(--color-bad)'><div class='pt-kpi-top'><span class='pt-ico' aria-hidden='true'>⏰</span><span class='pt-kpi-label'>Follow-ups due</span></div><div class='pt-kpi-val' data-draw='pitchNum' data-badwhen='1' data-field='due'>—</div><div class='pt-kpi-sub'>Today or overdue</div></div>
+</div>
+<div class='pt-card' id='pitch-funnel'><h2>Pitch funnel</h2><p class='pt-sub'>How far contacts get. Percentages are of emails sent.</p><div class='pt-chart' data-draw='pitchFunnel'></div></div>
+<details class='pt-add' id='add-pitch'><summary>＋ Add contact</summary>
+<form class='pt-form' id='pitchForm'>
+<label>Company<input name='company' required list='clientList' placeholder='Company name'></label>
+<label>Contact name<input name='contact' placeholder='e.g. Rina Putri'></label>
+<label>Email<input type='email' name='email' placeholder='name@company.com'></label>
+<label>Position<input name='position' placeholder='e.g. Head of Marketing'></label>
+<label>PIC<select name='owner' class='dash-select' data-draw='ownerSelect'></select></label>
+<label>Status<select name='status' class='dash-select'><option>Not sent</option><option>Sent</option></select></label>
+<label class='pt-wide'>Notes<input name='notes' placeholder='e.g. met at an event, interested in media monitoring'></label>
+<button class='pt-btn' type='submit'>Save contact</button>
+</form></details>
+<details class='pt-add' id='bulk-pitch'><summary>＋ Paste a list</summary>
+<form class='pt-form' id='pitchBulk'>
+<label class='pt-wide'>One contact per line: company, contact name, email, position. Emails already on the list are skipped.<textarea name='list' required placeholder='PT Maju Jaya, Rina Putri, rina@majujaya.co.id, Head of Marketing&#10;Kopi Nusantara, Budi Santoso, budi@kopinusantara.com'></textarea></label>
+<label>PIC<select name='owner' class='dash-select' data-draw='ownerSelect'></select></label>
+<label>Status<select name='status' class='dash-select'><option>Not sent</option><option>Sent</option></select></label>
+<button class='pt-btn' type='submit'>Add contacts</button>
+</form></details>
+<div class='pt-toolbar'><select class='dash-select' id='pitchFilter' aria-label='Filter contacts'><option value='active'>In progress</option><option value='due'>Follow-up due</option><option value='all'>All contacts</option><option value='closed'>Closed</option></select></div>
+<div class='pt-tablewrap'><table class='pt-table' id='tabel-pitch'><thead><tr><th>Company &amp; contact</th><th>PIC</th><th>Status</th><th>Sent</th><th>Next follow-up</th><th>Notes</th><th><span class='pt-meta'>Actions</span></th></tr></thead><tbody data-draw='pitchBody'></tbody></table></div>
+</section>
+
 <section class='pt-sec' id='collaterals' hidden>
 <div class='pt-sec-head'><div><h2>Collaterals &amp; documents</h2><p class='pt-sub'>Press releases, decks, proposals and other files, with their review status.</p></div></div>
 <details class='pt-add' id='add-collaterals'><summary>＋ Add document</summary>
@@ -225,13 +258,14 @@
 </div>
 </div>
 <script>window.PRCH_WS = 'agency';</script>
-<script src="firebase-config.js?v=11"></script>
-<script type="module" src="fb.js?v=11"></script>
-<script src="dash-shim.js?v=11"></script>
-<script src="core.js?v=11"></script>
-<script src="draw.js?v=11"></script>
-<script src="mom.js?v=11"></script>
-<script src="ui.js?v=11"></script>
+<script src="firebase-config.js?v=12"></script>
+<script type="module" src="fb.js?v=12"></script>
+<script src="dash-shim.js?v=12"></script>
+<script src="core.js?v=12"></script>
+<script src="draw.js?v=12"></script>
+<script src="mom.js?v=12"></script>
+<script src="pitch.js?v=12"></script>
+<script src="ui.js?v=12"></script>
 <script>dash.__start();</script>
 </body>
 </html>
