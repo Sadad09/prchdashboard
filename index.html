@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@400&display=swap">
 <link rel="stylesheet" href="base.css?v=12">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <script src="vendor/d3.min.js"></script>
 </head>
 <body>
@@ -164,9 +164,10 @@
 <label class='pt-wide'>Notes<input name='notes' placeholder='e.g. met at an event, interested in media monitoring'></label>
 <button class='pt-btn' type='submit'>Save contact</button>
 </form></details>
-<details class='pt-add' id='bulk-pitch'><summary>＋ Paste a list</summary>
+<details class='pt-add' id='bulk-pitch'><summary>＋ Bulk add (copy-paste)</summary>
 <form class='pt-form' id='pitchBulk'>
-<label class='pt-wide'>One contact per line: company, contact name, email, position, notes. Leave a field empty with two commas. Emails already on the list are skipped.<textarea name='list' required placeholder='PT Maju Jaya, Rina Putri, rina@majujaya.co.id, Head of Marketing&#10;Kopi Nusantara, Budi Santoso, budi@kopinusantara.com'></textarea></label>
+<label class='pt-wide'>Paste anything with emails in it: rows copied from Excel or Google Sheets, a CSV, a Gmail "To:" field, or just a pile of addresses. For rows, the order is company, contact name, email, position, notes. Company is filled from the email domain when it's missing, and emails already on the list are skipped.<textarea name='list' required rows='8' placeholder='rina@majujaya.co.id, budi@kopinusantara.com, corsec@astra.co.id&#10;&#10;or&#10;&#10;PT Maju Jaya, Rina Putri, rina@majujaya.co.id, Head of Marketing&#10;&#10;or&#10;&#10;Rina Putri &lt;rina@majujaya.co.id&gt;, Budi &lt;budi@kopinusantara.com&gt;'></textarea></label>
+<p class='pt-meta pt-wide pt-bulk-preview' id='pitchBulkPreview' aria-live='polite'></p>
 <label>PIC<select name='owner' class='dash-select' data-draw='ownerSelect'></select></label>
 <label>Status<select name='status' class='dash-select'><option>Not sent</option><option>Sent</option></select></label>
 <button class='pt-btn' type='submit'>Add contacts</button>
@@ -264,7 +265,7 @@
 <script src="core.js?v=12"></script>
 <script src="draw.js?v=12"></script>
 <script src="mom.js?v=12"></script>
-<script src="pitch.js?v=13"></script>
+<script src="pitch.js?v=14"></script>
 <script src="ui.js?v=12"></script>
 <script>dash.__start();</script>
 </body>

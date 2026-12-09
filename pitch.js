@@ -114,7 +114,7 @@ dash.draw('pitchBody', (el) => {
   rows.sort((a, b) => (due(b) - due(a)) || String(a.followUp || '9999').localeCompare(String(b.followUp || '9999'))
     || ORDER.indexOf(status(a)) - ORDER.indexOf(status(b)) || String(a.company || '').localeCompare(String(b.company || '')));
   if (!rows.length) {
-    return pt.msgRow(el, n, f === 'due' ? 'No follow-ups due. Nice.' : f === 'closed' ? 'No closed contacts yet.' : st.data.length ? 'Nothing here. Try another filter.' : 'No contacts yet. Click “＋ Add contact” or “＋ Paste a list” above.');
+    return pt.msgRow(el, n, f === 'due' ? 'No follow-ups due. Nice.' : f === 'closed' ? 'No closed contacts yet.' : st.data.length ? 'Nothing here. Try another filter.' : 'No contacts yet. Click “＋ Add contact” or “＋ Bulk add” above.');
   }
   el.replaceChildren(...rows.map((r) => {
     const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.id));
@@ -171,27 +171,85 @@ document.querySelectorAll('#pitchForm').forEach((form) => form.addEventListener(
   if (ok) closeForm(form);
 }));
 
-// Paste a list: one contact per line, "company, contact, email, position, notes" (comma, semicolon or tab; empty fields allowed)
-document.querySelectorAll('#pitchBulk').forEach((form) => form.addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  const fd = new FormData(form);
-  const owner = String(fd.get('owner') || ''); const status = String(fd.get('status') || 'Not sent');
-  const have = new Set((dash.data('pitches').data || []).map((p) => String(p.email || '').trim().toLowerCase()).filter(Boolean));
-  const rows = [];
-  String(fd.get('list') || '').split(/\r?\n/).forEach((line) => {
-    const parts = line.split(/[,;\t]/).map((s) => s.trim());
-    if (!parts.some(Boolean)) return;
-    const ei = parts.findIndex(isEmail);
-    const email = ei >= 0 ? parts.splice(ei, 1)[0] : '';
-    if (email && have.has(email.toLowerCase())) return;
-    if (email) have.add(email.toLowerCase());
-    rows.push(withFollowUp({company: parts[0] || (email ? email.split('@')[1] : ''), contact: parts[1] || '', email, position: parts[2] || '', owner, status, notes: parts.slice(3).filter(Boolean).join(', ')}));
+// Bulk add: smart paste (sheet rows, CSV, Gmail "To:" field or a plain pile of emails)
+const EMAIL_G = /[^\s@,;<>"'()\[\]]+@[^\s@,;<>"'()\[\]]+\.[A-Za-z]{2,}/g;
+const FREEMAIL = new Set(['gmail.com','yahoo.com','yahoo.co.id','hotmail.com','outlook.com','live.com','icloud.com','ymail.com','rocketmail.com']);
+const companyFrom = (email) => {
+  const dom = String(email.split('@')[1] || '').toLowerCase();
+  if (!dom || FREEMAIL.has(dom)) return email.split('@')[0];
+  const label = dom.split('.').find((x) => !['mail','email','www','id','ir','corp'].includes(x)) || dom.split('.')[0];
+  return label.split(/[-_]/).filter(Boolean).map((w) => (w.length <= 3 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(' ');
+};
+const clean = (t) => String(t || '').replace(/["'<>]/g, '').trim();
+// Reads anything pasted: rows from Excel/Sheets (tabs), CSV lines, a Gmail "To:" field
+// ("Name <a@b.com>, c@d.com"), or a plain blob of emails separated by spaces/commas/new lines.
+const parseBulk = (text) => {
+  const out = [];
+  String(text || '').split(/\r?\n/).forEach((line) => {
+    if (!line.trim()) return;
+    const found = line.match(EMAIL_G) || [];
+    if (!found.length) {
+      if (/e-?mail/i.test(line)) return; // header row
+      const parts = line.split(/\t|[,;]/).map(clean);
+      if (parts[0]) out.push({company: parts[0], contact: parts[1] || '', email: '', position: parts[2] || '', notes: parts.slice(3).filter(Boolean).join(', ')});
+      return;
+    }
+    if (found.length > 1) {
+      // many emails on one line: take an optional display name right before each address
+      let rest = line;
+      found.forEach((em) => {
+        const i = rest.indexOf(em); const before = rest.slice(0, i); rest = rest.slice(i + em.length);
+        const m = before.match(/([^,;\t<>]*)<?\s*$/); const name = clean(m ? m[1] : '').replace(/^(to|ke|cc|bcc)\s*:\s*/i, '');
+        out.push({company: companyFrom(em), contact: isEmail(name) ? '' : name, email: em, position: '', notes: ''});
+      });
+      return;
+    }
+    const em = found[0];
+    const parts = line.split(/\t|[,;]/).map((x) => x.trim());
+    let ei = parts.findIndex((x) => x.includes(em));
+    const leftover = clean(parts[ei].replace(em, '')).replace(/^(to|ke|cc|bcc)\s*:\s*/i, '');
+    parts.splice(ei, 1);
+    const f = parts.map(clean);
+    out.push({company: f[0] || companyFrom(em), contact: f[1] || leftover, email: em, position: f[2] || '', notes: f.slice(3).filter(Boolean).join(', ')});
   });
-  if (!rows.length) return;
-  const btns = form.querySelectorAll('button'); btns.forEach((b) => { b.disabled = true; });
-  const now = new Date().toISOString();
-  const ok = await pt.save(async (db) => { for (const r of rows) await db.collection(pt.col.pitches).add({...r, createdAt: now}); });
-  btns.forEach((b) => { b.disabled = false; });
-  if (ok) closeForm(form);
-}));
+  return out;
+};
+const sortBulk = (text) => {
+  const have = new Set((dash.data('pitches').data || []).map((p) => String(p.email || '').trim().toLowerCase()).filter(Boolean));
+  const seen = new Set(); const fresh = []; let dupList = 0; let dupPaste = 0;
+  parseBulk(text).forEach((r) => {
+    const k = r.email.toLowerCase();
+    if (k && have.has(k)) { dupList++; return; }
+    if (k && seen.has(k)) { dupPaste++; return; }
+    if (k) seen.add(k);
+    fresh.push(r);
+  });
+  return {fresh, dupList, dupPaste};
+};
+document.querySelectorAll('#pitchBulk').forEach((form) => {
+  const ta = form.querySelector('textarea'); const pv = form.querySelector('#pitchBulkPreview'); const btn = form.querySelector('button[type=submit]');
+  const preview = () => {
+    if (!pv) return;
+    const {fresh, dupList, dupPaste} = sortBulk(ta.value);
+    if (!ta.value.trim()) { pv.textContent = 'Paste anything with email addresses in it.'; btn.textContent = 'Add contacts'; return; }
+    const bits = [`${fresh.length} new contact${fresh.length === 1 ? '' : 's'} found`];
+    if (dupList) bits.push(`${dupList} already on the list`);
+    if (dupPaste) bits.push(`${dupPaste} repeated in the paste`);
+    pv.textContent = bits.join(' · ') + (dupList || dupPaste ? ' (skipped)' : '');
+    btn.textContent = fresh.length ? `Add ${fresh.length} contact${fresh.length === 1 ? '' : 's'}` : 'Add contacts';
+  };
+  ta.addEventListener('input', preview); preview();
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(form);
+    const owner = String(fd.get('owner') || ''); const status = String(fd.get('status') || 'Not sent');
+    const rows = sortBulk(ta.value).fresh.map((r) => withFollowUp({...r, owner, status}));
+    if (!rows.length) return;
+    btn.disabled = true; btn.textContent = `Saving ${rows.length}…`;
+    const now = new Date().toISOString();
+    const ok = await pt.save(async (db) => { for (const r of rows) await db.collection(pt.col.pitches).add({...r, createdAt: now}); });
+    btn.disabled = false;
+    if (ok) { closeForm(form); preview(); }
+  });
+});
 })();

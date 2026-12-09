@@ -269,3 +269,6 @@
 .pt-row-acts .pt-tag{--pt-tone:var(--color-ok)}
 #tabel-pitch a.pt-meta{color:var(--pt-c1);text-decoration:none}
 #tabel-pitch a.pt-meta:hover{text-decoration:underline}
+
+#pitchBulk textarea{min-height:9rem;font-family:ui-monospace,Menlo,monospace;font-size:.82rem}
+.pt-bulk-preview{font-weight:600;color:var(--accent,#2563eb);margin:0}
