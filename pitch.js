@@ -84,7 +84,10 @@ const setStatus = (r, s) => {
     patch.followUp = addDays(FOLLOW_DAYS[s]);
     if (!r.sentAt) patch.sentAt = pt.today();
     if (s === 'Followed up') patch.followUps = (Number(r.followUps) || 0) + 1;
-  } else if (s !== 'Not sent') {
+  } else if (s === 'Not sent') {
+    // back to unsent: wipe the send history so the row is clean again
+    Object.assign(patch, {sentAt: '', followUp: '', followUps: 0, repliedAt: ''});
+  } else {
     patch.followUp = '';
     if (s === 'Replied' && !r.repliedAt) patch.repliedAt = pt.today();
   }
@@ -102,6 +105,18 @@ const toPipeline = (r, btn) => {
     });
     await db.doc(`${pt.col.pitches}/${r.id}`).update({status: 'Converted', followUp: '', pipelineId: (ref && ref.id) || 'added'});
   }).then((ok) => { if (!ok) btn.disabled = false; });
+};
+
+const picSelect = (r) => {
+  const t = dash.data('team');
+  const names = t.status === 'ok' ? [...new Set(t.data.map((m) => m.name).filter(Boolean))].sort((a, b) => a.localeCompare(b)) : [];
+  if (r.owner && !names.includes(r.owner)) names.push(r.owner);
+  const sel = document.createElement('select'); sel.className = 'pt-pic-select' + (r.owner ? '' : ' is-empty');
+  sel.setAttribute('aria-label', `PIC for ${r.company || 'contact'}`);
+  sel.append(new Option('No PIC yet', ''), ...names.map((n) => new Option(n)));
+  sel.value = r.owner || '';
+  sel.addEventListener('change', () => pt.update('pitches', r.id, {owner: sel.value}));
+  return sel;
 };
 
 dash.draw('pitchBody', (el) => {
@@ -125,7 +140,7 @@ dash.draw('pitchBody', (el) => {
     if (isEmail(r.email)) { const a = pt.el('a', 'pt-meta', r.email.trim()); a.href = `mailto:${r.email.trim()}`; c1.append(a); }
     else if (r.email) c1.append(pt.el('span', 'pt-meta', r.email));
     const by = pt.byline ? pt.byline(r) : null; if (by) c1.append(by);
-    const c2 = document.createElement('td'); c2.append(pt.person(r.owner));
+    const c2 = document.createElement('td'); c2.append(picSelect(r));
     const c3 = document.createElement('td'); c3.append(pt.pill('pitch', status(r), 'Pitch status', (nv) => setStatus(r, nv)));
     const c4 = document.createElement('td'); c4.className = 'pt-num';
     c4.textContent = r.sentAt ? pt.shortDate(r.sentAt) : '—';
