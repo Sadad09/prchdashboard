@@ -171,7 +171,7 @@ document.querySelectorAll('#pitchForm').forEach((form) => form.addEventListener(
   if (ok) closeForm(form);
 }));
 
-// Paste a list: one contact per line, "company, contact, email, position" (comma, semicolon or tab)
+// Paste a list: one contact per line, "company, contact, email, position, notes" (comma, semicolon or tab; empty fields allowed)
 document.querySelectorAll('#pitchBulk').forEach((form) => form.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const fd = new FormData(form);
@@ -179,13 +179,13 @@ document.querySelectorAll('#pitchBulk').forEach((form) => form.addEventListener(
   const have = new Set((dash.data('pitches').data || []).map((p) => String(p.email || '').trim().toLowerCase()).filter(Boolean));
   const rows = [];
   String(fd.get('list') || '').split(/\r?\n/).forEach((line) => {
-    const parts = line.split(/[,;\t]/).map((s) => s.trim()).filter(Boolean);
-    if (!parts.length) return;
+    const parts = line.split(/[,;\t]/).map((s) => s.trim());
+    if (!parts.some(Boolean)) return;
     const ei = parts.findIndex(isEmail);
     const email = ei >= 0 ? parts.splice(ei, 1)[0] : '';
     if (email && have.has(email.toLowerCase())) return;
     if (email) have.add(email.toLowerCase());
-    rows.push(withFollowUp({company: parts[0] || (email ? email.split('@')[1] : ''), contact: parts[1] || '', email, position: parts.slice(2).join(', '), owner, status, notes: ''}));
+    rows.push(withFollowUp({company: parts[0] || (email ? email.split('@')[1] : ''), contact: parts[1] || '', email, position: parts[2] || '', owner, status, notes: parts.slice(3).filter(Boolean).join(', ')}));
   });
   if (!rows.length) return;
   const btns = form.querySelectorAll('button'); btns.forEach((b) => { b.disabled = true; });
